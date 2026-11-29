@@ -15,7 +15,7 @@ bool intersect(const device Triangle& triangle,
 }
 
 void rotate(float angle, float3& axis, float cos, float sin, float3& ray) {
-    ray = ray * cos + cross(axis, ray) * sin + axis * dot(axis, ray) * (1.0f - c);
+    ray = ray * cos + cross(axis, ray) * sin + axis * dot(axis, ray) * (1.0f - cos);
 }
 
 
@@ -66,7 +66,7 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
     }
 
     if(nearest >= 0) {
-        color = float4(0.80f, 0.1f, 30.0f, 1.0f)
+        color = float4(0.80f, 0.1f, 30.0f, 1.0f);
     }
 
     output.write(color, pixel);

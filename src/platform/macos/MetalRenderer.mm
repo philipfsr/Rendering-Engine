@@ -1,3 +1,4 @@
+#include "scene/Camera.h"
 #import <Cocoa/Cocoa.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
@@ -33,6 +34,7 @@ bool initializeMetal(GLFWwindow* window, Scene* scene) {
     layer = [CAMetalLayer layer];
     layer.device = device;
     layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
+    layer.framebufferOnly = NO;
 
     cmdQueue = [device newCommandQueue];
     if(cmdQueue == nil) {return false;}
@@ -139,9 +141,31 @@ void renderMetalFrame(GLFWwindow* window, Scene* scene) {
         id<CAMetalDrawable> drawable = [layer nextDrawable];
         if(drawable == nil) {return;}
 
-        id<MTLCommandBuffer> cmdBuffer = [cmdQueue commandBuffer];
+        id<MTLTexture> outputTexture = drawable.texture;
 
-        MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+        id<MTLCommandBuffer> cmdBuffer = [cmdQueue commandBuffer];
+        id<MTLComputeCommandEncoder> computeEncoder = [cmdBuffer computeCommandEncoder];
+
+        [computeEncoder setComputePipelineState:pipelineState];
+
+        uint32_t triangleCount = static_cast<uint32_t>(triangles.size());
+
+        [computeEncoder setBuffer:vertexBuffer offset:0 atIndex:0];
+        [computeEncoder setBuffer:triangleBuffer offset:0 atIndex:1];
+        [computeEncoder setBytes:&scene->camera length:sizeof(Camera) atIndex:2];
+        [computeEncoder setBytes:&triangleCount length:sizeof(triangleCount) atIndex:3];
+
+        [computeEncoder setTexture:outputTexture atIndex:0];
+
+        MTLSize gridSize = MTLSizeMake(outputTexture.width, outputTexture.height, 1);
+
+        MTLSize groupSize = MTLSizeMake(8, 8, 1);
+
+        [computeEncoder dispatchThreads:gridSize threadsPerThreadgroup:groupSize];
+
+        [computeEncoder endEncoding];
+
+        /*MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
         pass.colorAttachments[0].texture = drawable.texture;
         pass.colorAttachments[0].loadAction = MTLLoadActionClear;
         pass.colorAttachments[0].clearColor = MTLClearColorMake(0.1, 0.2, 0.8, 1.0);
@@ -149,7 +173,7 @@ void renderMetalFrame(GLFWwindow* window, Scene* scene) {
 
         id<MTLRenderCommandEncoder> encoder = [cmdBuffer renderCommandEncoderWithDescriptor:pass];
         [encoder endEncoding];
-
+        */
         [cmdBuffer presentDrawable:drawable];
         [cmdBuffer commit];
     }
