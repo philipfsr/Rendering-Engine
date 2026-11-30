@@ -5,19 +5,58 @@
 
 using namespace metal;
 
+float3 toFloat3(Vertex vert) {
+    return float3(vert.x, vert.y, vert.z);
+}
+
+bool insideBarycentricCoordinates(float3 p,
+                                    float3 ab,
+                                    float3 ac,
+                                    float3 a,
+                                    float3 b,
+                                    float3 c) {
+
+    float total = length(cross(b - a, c - a));
+
+    if(total < 1e-6f) {return false;}
+
+    float u = length(cross(ab, p - a)) / total;
+    float v = length(cross(ac, p - a)) / total;
+    float w = length(cross(c - b, p - b)) / total;
+
+    return abs((u + v + w) - 1.0f) < 1e-4f;
+}
+
 bool intersect(const device Triangle& triangle,
                 const device Vertex* vertices,
                 float3 origin,
                 float3 direction,
                 thread float& t) {
-    t = 1.0f;
-    return true;
-}
+    float3 a = toFloat3(vertices[triangle.a]);
+    float3 b = toFloat3(vertices[triangle.b]);
+    float3 c = toFloat3(vertices[triangle.c]);
 
-void rotate(float angle, float3& axis, float cos, float sin, float3& ray) {
-    ray = ray * cos + cross(axis, ray) * sin + axis * dot(axis, ray) * (1.0f - cos);
-}
+    float3 ab = b - a;
+    float3 ac = c - a;
 
+    float3 normal = normalize(cross(ab, ac));
+    float denom = dot(normal, direction);
+
+    if(abs(denom) < 1e-6f) {return false;}
+
+    float tTemp = dot(a - origin, normal) / denom;
+
+    if(tTemp < 0) {return false;}
+
+    float3 p = origin + tTemp * direction;
+
+    if(insideBarycentricCoordinates(p, ab, ac, a, b, c)) {
+        t = tTemp;
+        return true;
+    }
+
+    return false;
+}
 
 float3 createCameraRay(constant Camera& camera, uint2 pixel, uint2 imgSize) {
     float3 facing = float3(camera.facing.x, camera.facing.y, camera.facing.z);
@@ -66,7 +105,7 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
     }
 
     if(nearest >= 0) {
-        color = float4(0.80f, 0.1f, 30.0f, 1.0f);
+        color = float4(0.8f, 0.1f, 0.3f, 1.0f);
     }
 
     output.write(color, pixel);
