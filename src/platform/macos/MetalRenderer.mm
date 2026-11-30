@@ -114,7 +114,7 @@ bool initializeMetal(GLFWwindow* window, Scene* scene) {
     return true;
 }
 
-void renderMetalFrame(GLFWwindow* window, Scene* scene) {
+void renderMetalFrame(GLFWwindow* window, Scene* scene, Settings* settings) {
 
     if(scene->objects.empty()) {return;}
 

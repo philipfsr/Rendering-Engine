@@ -1,3 +1,4 @@
+#include "geometry/Vec3D.h"
 #define GLFW_INCLUDE_NONE
 #include <iostream>
 #include <GLFW/glfw3.h>
@@ -9,10 +10,73 @@
 #endif
 
 #include "scene/Scene.h"
+#include "Settings.h"
 
 GLFWwindow* window;
 int height, width;
 Scene scene;
+Settings settings;
+double lastMouseX, lastMouseY;
+
+void loadSettings() {
+    settings.fov = 80.0f;
+    settings.sensitivity = 0.1f;
+}
+
+void handleInputs(GLFWwindow* window) {
+
+        if(glfwGetKey(window, GLFW_KEY_ESCAPE)) {
+            glfwSetWindowShouldClose(window, GLFW_TRUE);
+            return;
+        }
+
+        //move camera
+        Vec3D move;
+
+        if(glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
+            move += Vec3D(scene.camera.facing.x, 0, scene.camera.facing.z).normed();
+        }
+
+        if(glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
+            move -= scene.camera.right;
+        }
+
+        if(glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
+            move -= Vec3D(scene.camera.facing.x, 0, scene.camera.facing.z).normed();
+        }
+
+        if(glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
+            move += scene.camera.right;
+        }
+
+        if(glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
+            move += Vec3D(0, 1, 0);
+        }
+
+        if(glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) {
+            move -= Vec3D(0, 1, 0);
+        }
+
+        double mouseX, mouseY;
+
+        glfwGetCursorPos(window, &mouseX, &mouseY);
+
+        double deltaX = mouseX - lastMouseX;
+        double deltaY = mouseY - lastMouseY;
+
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
+
+        float yaw = float(deltaX) * settings.sensitivity; 
+        float pitch = -float(deltaY) * settings.sensitivity;
+
+
+        scene.camera.move(move);
+        scene.camera.rotate(yaw, pitch);
+
+        //--------
+
+}
 
 static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
@@ -21,15 +85,20 @@ static void key_callback(GLFWwindow* window, int key, int scancode, int action, 
 }
 
 bool initialize() {
-    
-    height = 480;
-    width = 640;
-        
 
     std::cout << "initializing glfw\n";
     if(!glfwInit()) {
         return false;
     }
+    
+    GLFWmonitor* monitor = glfwGetPrimaryMonitor();
+    int height, width;
+    const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+
+    if(mode == nullptr) {return false;}
+
+    height = mode->height;
+    width = mode->width;
 
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
     window = glfwCreateWindow(width, height, "Custom Rendering Engine", nullptr, nullptr);
@@ -37,6 +106,12 @@ bool initialize() {
         glfwTerminate();
         return false;
     }
+
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+    glfwGetCursorPos(window, &lastMouseX, &lastMouseY);
+
+
 
     #if defined(USE_METAL)
         std::cout << "initializing metal\n";
@@ -73,6 +148,8 @@ int main() {
         return 1;
     }
 
+    loadSettings();
+
     if(!initialize()) {
         return 1;
     }
@@ -82,10 +159,12 @@ int main() {
     while (!glfwWindowShouldClose(window)) {
 
 
-        
         glfwPollEvents();
+
+        handleInputs(window);
+
         #if defined(USE_METAL)
-            renderMetalFrame(window, &scene);
+            renderMetalFrame(window, &scene, &settings);
         #elif defined(USE_VULKAN)
             renderVulkanFrame(window, scene);
         #endif

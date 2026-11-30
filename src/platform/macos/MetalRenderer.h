@@ -7,9 +7,10 @@
 #include <GLFW/glfw3native.h>
 
 #include "scene/Scene.h"
+#include "Settings.h"
 
 struct GLFWwindow;
 
 bool initializeMetal(GLFWwindow* window, Scene* scene);
 
-void renderMetalFrame(GLFWwindow* window, Scene* scene);
+void renderMetalFrame(GLFWwindow* window, Scene* scene, Settings* settings);

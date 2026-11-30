@@ -7,4 +7,4 @@ Planned support for MacOS, Linux and Windows.
 Currently implementing MacOS.
 
 ### Disclaimer
-No AI was used for code generation in this project.
+AI was only used as a supporting tool.

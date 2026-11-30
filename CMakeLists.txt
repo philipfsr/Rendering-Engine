@@ -22,6 +22,7 @@ add_executable(RenderingEngine)
 target_sources(RenderingEngine
     PRIVATE
         src/main.cpp
+        src/Settings.cpp
         src/geometry/Object.cpp
         src/geometry/Vec3D.cpp
         src/scene/Camera.cpp
@@ -32,6 +33,8 @@ target_link_libraries(RenderingEngine
     PRIVATE
         glfw
 )
+
+target_compile_features(RenderingEngine PRIVATE cxx_std_17)
 
 if(APPLE)
 

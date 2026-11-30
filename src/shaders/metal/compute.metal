@@ -67,8 +67,8 @@ float3 createCameraRay(constant Camera& camera, uint2 pixel, uint2 imgSize) {
     float y = 1.0f - 2.0f * ((float(pixel.y) +0.5) / float(imgSize.y));
 
     float aspect = float(imgSize.x) / float(imgSize.y);
-    float halfWidth = tan(camera.fov * (M_PI_F / 180.0f) *0.5f);
-    float halfHeight = halfWidth / aspect;
+    float halfHeight = tan(camera.fov * (M_PI_F / 180.0f) *0.5f);
+    float halfWidth = halfHeight * aspect;
 
     return normalize(facing + right * (x * halfWidth) + up * (y * halfHeight));
 }
@@ -105,7 +105,8 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
     }
 
     if(nearest >= 0) {
-        color = float4(0.8f, 0.1f, 0.3f, 1.0f);
+        Vec3D albedo = triangles[nearest].material.albedo;
+        color = float4(albedo.x, albedo.y, albedo.z, 1.0f);
     }
 
     output.write(color, pixel);

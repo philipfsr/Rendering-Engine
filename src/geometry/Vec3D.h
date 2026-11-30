@@ -13,8 +13,15 @@ struct Vec3D {
     Vec3D translated(Vec3D vec) const;
     Vec3D cross(float x, float y, float z) const;
     Vec3D cross(Vec3D vec) const;
-    void norm(float x, float y, float z);
-    void norm(Vec3D vec);
-    Vec3D normed(float x, float y, float z) const;
-    Vec3D normed(Vec3D vec) const;
+    float dot(float x, float y, float z) const;
+    float dot(Vec3D vec) const;
+    void norm();
+    Vec3D normed() const;
+
+    Vec3D operator+(const Vec3D& other) const;
+    Vec3D operator-(const Vec3D& other) const;
+    Vec3D& operator+=(const Vec3D& other);
+    Vec3D& operator-=(const Vec3D& other);
+    Vec3D operator*(float other) const;
+    Vec3D operator/(float other) const;
 };
