@@ -12,8 +12,10 @@ Scene::Scene() {
 bool Scene::loadObjects() {
 
     //for now: hardcoded mini scene:
-    Object floor{};
-    Object cube{};
+    Object floor;
+    Object cube;
+
+    Pointlight pointlight = {Vec3D(50, 40, 30), Vec3D(0.5f, 0.5f, 0.0f), 0.8f};
     
 
     floor.vertices = std::vector<Vertex>{
