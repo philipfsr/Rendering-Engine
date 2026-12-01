@@ -1,5 +1,5 @@
 # Rendering-Enginge
-A simple custom C++ rendering engine using CMake, glfw and Metal.
+A simple custom C++ Raytracing rendering engine using CMake, glfw and Metal.
 
 ## Support
 Planned support for MacOS, Linux and Windows.
