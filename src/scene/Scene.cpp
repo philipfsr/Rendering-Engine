@@ -2,7 +2,7 @@
 #include "geometry/Vec3D.h"
 
 Scene::Scene() {
-    this-> camera = Camera{Vec3D(0, 0, -30),
+    this-> camera = Camera{Vec3D(0, 10, -30),
                             Vec3D(0, 0, 1),
                             Vec3D(0, 1, 0),
                             Vec3D(1, 0, 0),
@@ -12,33 +12,51 @@ Scene::Scene() {
 bool Scene::loadObjects() {
 
     //for now: hardcoded mini scene:
-    Object triangleObject{};
-    Object triangleObject2{};
+    Object floor{};
+    Object cube{};
     
 
-    triangleObject.vertices = std::vector<Vertex>{
-        Vertex{-10, -10, 0},
-        Vertex{0, 10, 0},
-        Vertex{10, -10, 0}
+    floor.vertices = std::vector<Vertex>{
+        Vertex{-100, 0, -100},
+        Vertex{-100, 0, 100},
+        Vertex{100, -0, -100},
+        Vertex{100, -0, 100}
     };
 
-    triangleObject.triangles = std::vector<Triangle>{
-        Triangle{0, 1, 2, Material{Vec3D{0.5f, 0.9f, 0.1f}}}
+    floor.triangles = std::vector<Triangle>{
+        Triangle{0, 1, 2, Material{Vec3D{0.5f, 0.9f, 0.1f}}},
+        Triangle{1, 2, 3, Material{Vec3D{0.5f, 0.7f, 0.1f}}}
     };
     
 
 
-    triangleObject2.vertices = std::vector<Vertex>{
-        Vertex{-15, -20, -6},
-        Vertex{8, 12, 9},
-        Vertex{20, -20, -10}
+    cube.vertices = std::vector<Vertex>{
+        Vertex{-10, 0, -10},
+        Vertex{-10, 0, 10},
+        Vertex{10, 0, 10},
+        Vertex{10, 0, -10},
+        Vertex{-10, 20, -10},
+        Vertex{-10, 20, 10},
+        Vertex{10, 20, 10},
+        Vertex{10, 20, -10}
     };
 
-    triangleObject2.triangles = std::vector<Triangle>{
-        Triangle{0, 1, 2, Material{Vec3D{0.9f, 0.0f, 0.3f}}}
+    cube.triangles = std::vector<Triangle>{
+        Triangle{0, 1, 2, Material{Vec3D{0.0f, 0.0f, 0.0f}}},
+        Triangle{0, 2, 3, Material{Vec3D{1.0f, 1.0f, 1.0f}}},
+        Triangle{0, 1, 4, Material{Vec3D{0.0f, 0.0f, 0.0f}}},
+        Triangle{4, 1, 5, Material{Vec3D{1.0f, 1.0f, 1.0f}}},
+        Triangle{0, 4, 3, Material{Vec3D{0.0f, 0.0f, 0.0f}}},
+        Triangle{4, 3, 7, Material{Vec3D{1.0f, 1.0f, 1.0f}}},
+        Triangle{3, 7, 2, Material{Vec3D{0.0f, 0.0f, 0.0f}}},
+        Triangle{7, 6, 2, Material{Vec3D{1.0f, 1.0f, 1.0f}}},
+        Triangle{6, 2, 1, Material{Vec3D{0.0f, 0.0f, 0.0f}}},
+        Triangle{5, 1, 6, Material{Vec3D{1.0f, 1.0f, 1.0f}}},
+        Triangle{5, 6, 7, Material{Vec3D{0.0f, 0.0f, 0.0f}}},
+        Triangle{5, 7, 4, Material{Vec3D{1.0f, 1.0f, 1.0f}}}
     };
 
-    this->objects = std::vector<Object>{triangleObject, triangleObject2};
+    this->objects = std::vector<Object>{floor, cube};
 
     return true;
 }

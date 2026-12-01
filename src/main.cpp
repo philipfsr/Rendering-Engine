@@ -19,7 +19,9 @@ Settings settings;
 double lastMouseX, lastMouseY;
 
 void loadSettings() {
-    settings.fov = 80.0f;
+    settings.fov = 80.0f; //not used yet
+    settings.rayBounces = 0; //not used yet
+
     settings.sensitivity = 0.1f;
 }
 

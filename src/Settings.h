@@ -2,5 +2,7 @@
 
 struct Settings {
     float fov;
+    int rayBounces;
+
     float sensitivity;
 };
