@@ -1,12 +1,14 @@
 #include "Scene.h"
 #include "geometry/Vec3D.h"
+#include <vector>
 
 Scene::Scene() {
     this-> camera = Camera{Vec3D(0, 10, -30),
                             Vec3D(0, 0, 1),
                             Vec3D(0, 1, 0),
                             Vec3D(1, 0, 0),
-                            80.0f};
+                            0.0f,
+                            0.0f};
 }
 
 bool Scene::loadObjects() {
@@ -16,8 +18,9 @@ bool Scene::loadObjects() {
     Object cube;
 
     Pointlight pointlight = {Vec3D(50, 40, 30), Vec3D(0.5f, 0.5f, 0.0f), 0.8f};
-    
+    this->pointlights = std::vector<Pointlight>{pointlight};
 
+    
     floor.vertices = std::vector<Vertex>{
         Vertex{-100, 0, -100},
         Vertex{-100, 0, 100},

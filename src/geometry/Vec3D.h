@@ -17,6 +17,7 @@ struct Vec3D {
     float dot(Vec3D vec) const;
     void norm();
     Vec3D normed() const;
+    float length() const;
 
     Vec3D operator+(const Vec3D& other) const;
     Vec3D operator-(const Vec3D& other) const;

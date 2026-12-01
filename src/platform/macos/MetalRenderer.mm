@@ -15,6 +15,7 @@ id<MTLDevice> device;
 //id<MTLBuffer> triangleVertexBuffer;
 id<MTLBuffer> vertexBuffer;
 id<MTLBuffer> triangleBuffer;
+id<MTLBuffer> pointlightBuffer;
 id<MTLComputePipelineState> pipelineState;
 
 std::vector<Vertex> vertices;
@@ -109,7 +110,14 @@ bool initializeMetal(GLFWwindow* window, Scene* scene) {
         options:MTLResourceStorageModeShared
     ];
 
-    if(vertexBuffer == nil || triangleBuffer == nil) {return false;}
+    pointlightBuffer = [
+        device
+        newBufferWithBytes:scene->pointlights.data()
+        length:scene->pointlights.size() * sizeof(Pointlight)
+        options:MTLResourceStorageModeShared
+    ];
+
+    if(vertexBuffer == nil || triangleBuffer == nil || pointlightBuffer == nil) {return false;}
 
     return true;
 }
@@ -149,11 +157,15 @@ void renderMetalFrame(GLFWwindow* window, Scene* scene, Settings* settings) {
         [computeEncoder setComputePipelineState:pipelineState];
 
         uint32_t triangleCount = static_cast<uint32_t>(triangles.size());
+        uint32_t pointlightCount = static_cast<uint32_t>(scene->pointlights.size());
 
         [computeEncoder setBuffer:vertexBuffer offset:0 atIndex:0];
         [computeEncoder setBuffer:triangleBuffer offset:0 atIndex:1];
-        [computeEncoder setBytes:&scene->camera length:sizeof(Camera) atIndex:2];
-        [computeEncoder setBytes:&triangleCount length:sizeof(triangleCount) atIndex:3];
+        [computeEncoder setBuffer:pointlightBuffer offset:0 atIndex:2];
+        [computeEncoder setBytes:&scene->camera length:sizeof(Camera) atIndex:3];
+        [computeEncoder setBytes:&triangleCount length:sizeof(triangleCount) atIndex:4];
+        [computeEncoder setBytes:&pointlightCount length:sizeof(pointlightCount) atIndex:5];
+        [computeEncoder setBytes:settings length:sizeof(Settings) atIndex:6];
 
         [computeEncoder setTexture:outputTexture atIndex:0];
 

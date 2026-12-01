@@ -5,7 +5,7 @@
 struct Camera {
 
     Vec3D origin, facing, up, right;
-    float fov, yaw, pitch;
+    float yaw, pitch;
 
 
     void move(const Vec3D direction);

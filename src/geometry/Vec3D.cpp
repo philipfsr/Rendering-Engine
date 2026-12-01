@@ -65,6 +65,13 @@ Vec3D Vec3D::normed() const {
     return Vec3D(x / length, y / length, z / length);
 }
 
+float Vec3D::length() const {
+    return sqrt(x * x + y * y + z * z);
+}
+
+
+
+
 Vec3D Vec3D::operator+(const Vec3D& other) const {
     return Vec3D(x + other.x,
                 y + other.y,
