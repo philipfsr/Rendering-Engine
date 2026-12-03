@@ -20,7 +20,7 @@ bool Scene::loadObjects() {
     Pointlight pointlight = {Vec3D(50, 40, 30), Vec3D(0.5f, 0.5f, 0.0f), 0.8f};
     this->pointlights = std::vector<Pointlight>{pointlight};
 
-    
+
     floor.vertices = std::vector<Vertex>{
         Vertex{-100, 0, -100},
         Vertex{-100, 0, 100},
@@ -30,7 +30,7 @@ bool Scene::loadObjects() {
 
     floor.triangles = std::vector<Triangle>{
         Triangle{0, 1, 2, Material{Vec3D{0.5f, 0.9f, 0.1f}}},
-        Triangle{1, 2, 3, Material{Vec3D{0.5f, 0.7f, 0.1f}}}
+        Triangle{1, 3, 2, Material{Vec3D{0.5f, 0.7f, 0.1f}}}
     };
     
 
@@ -47,17 +47,17 @@ bool Scene::loadObjects() {
     };
 
     cube.triangles = std::vector<Triangle>{
-        Triangle{0, 1, 2, Material{Vec3D{0.0f, 0.0f, 0.0f}}},
-        Triangle{0, 2, 3, Material{Vec3D{1.0f, 1.0f, 1.0f}}},
-        Triangle{0, 1, 4, Material{Vec3D{0.0f, 0.0f, 0.0f}}},
+        Triangle{0, 2, 1, Material{Vec3D{1.0f, 0.0f, 0.0f}}},
+        Triangle{0, 3, 2, Material{Vec3D{1.0f, 1.0f, 1.0f}}},
+        Triangle{0, 1, 4, Material{Vec3D{1.0f, 0.0f, 0.0f}}},
         Triangle{4, 1, 5, Material{Vec3D{1.0f, 1.0f, 1.0f}}},
-        Triangle{0, 4, 3, Material{Vec3D{0.0f, 0.0f, 0.0f}}},
-        Triangle{4, 3, 7, Material{Vec3D{1.0f, 1.0f, 1.0f}}},
-        Triangle{3, 7, 2, Material{Vec3D{0.0f, 0.0f, 0.0f}}},
+        Triangle{0, 4, 3, Material{Vec3D{1.0f, 0.0f, 0.0f}}},
+        Triangle{4, 7, 3, Material{Vec3D{1.0f, 1.0f, 1.0f}}},
+        Triangle{3, 7, 2, Material{Vec3D{1.0f, 0.0f, 0.0f}}},
         Triangle{7, 6, 2, Material{Vec3D{1.0f, 1.0f, 1.0f}}},
-        Triangle{6, 2, 1, Material{Vec3D{0.0f, 0.0f, 0.0f}}},
+        Triangle{6, 1, 2, Material{Vec3D{1.0f, 0.0f, 0.0f}}},
         Triangle{5, 1, 6, Material{Vec3D{1.0f, 1.0f, 1.0f}}},
-        Triangle{5, 6, 7, Material{Vec3D{0.0f, 0.0f, 0.0f}}},
+        Triangle{5, 6, 7, Material{Vec3D{1.0f, 0.0f, 0.0f}}},
         Triangle{5, 7, 4, Material{Vec3D{1.0f, 1.0f, 1.0f}}}
     };
 

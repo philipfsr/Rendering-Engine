@@ -43,6 +43,9 @@ bool intersect(constant Settings& settings,
     float3 ac = c - a;
 
     float3 normal = normalize(cross(ab, ac));
+
+    if(dot(normal, direction) >= 1e-4f) {return false;}
+
     float denom = dot(normal, direction);
 
     if(abs(denom) < 1e-6f) {return false;}
