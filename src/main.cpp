@@ -103,7 +103,7 @@ bool initialize() {
     width = mode->width;
 
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    window = glfwCreateWindow(width, height, "Custom Rendering Engine", nullptr, nullptr);
+    window = glfwCreateWindow(width, height, "Rendering Engine", nullptr, nullptr);
     if(!window) {
         glfwTerminate();
         return false;
@@ -156,9 +156,22 @@ int main() {
         return 1;
     }
 
-
+    double startTime = glfwGetTime();
+    int frames = 0;
     //rendering loop
     while (!glfwWindowShouldClose(window)) {
+        frames++;
+        double time = glfwGetTime();
+        double elapsed = time - startTime;
+
+        if(elapsed >= 0.25) {
+            int fps = static_cast<int>(frames / elapsed);
+            std::string title = "Rendering Engine | FPS: " + std::to_string(fps);
+            glfwSetWindowTitle(window, title.c_str());
+
+            frames = 0;
+            startTime = glfwGetTime();
+        }
 
 
         glfwPollEvents();
