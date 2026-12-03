@@ -97,6 +97,7 @@ bool canSeeLightSource(constant Settings& settings,
 
         for (uint j = 0; j < trianglesSize; j++) {
             float tTemp = FLT_MAX;
+            if((int)j == nearest) {continue;}
 
             if(intersect(settings,
                         triangles[j],
