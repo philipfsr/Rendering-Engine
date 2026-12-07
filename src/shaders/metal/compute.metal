@@ -29,6 +29,14 @@ bool insideBarycentricCoordinates(float3 p,
     return abs((u + v + w) - 1.0f) < 1e-4f;
 }
 
+/**
+ * @brief calculates if a ray intersects a triangle.
+ * 
+ * This function takes a ray and a triangle and returns true if they intersect and writes 
+ * the distance into t.
+ * 
+ * @return boolean if it intersects or not.
+ */
 bool intersect(constant Settings& settings,
                 const device Triangle& triangle,
                 const device Vertex* vertices,
@@ -121,6 +129,37 @@ bool canSeeLightSource(constant Settings& settings,
 return true;
 }
 
+/**
+ * @brief calculates if a ray intersects any triangle.
+ * 
+ * This function takes a ray and a triangle vector and calculates if the ray intersects
+ * any triangle and writes the index of the nearest and distance.
+ * 
+ */
+void intersectsAny(const device Triangle* triangles,
+                    const device Vertex* vertices,
+                    const device Pointlight* pointlights,
+                    constant Settings& settings,
+                    constant uint& trianglesSize,
+                    float3 origin,
+                    float3 ray,
+                    thread float& tNearest,
+                    thread int& nearest) {
+
+    for (uint i = 0; i < trianglesSize; i++) {
+        float t = FLT_MAX;
+
+        if(!intersect(settings, triangles[i], vertices, origin, ray, t)) {
+            continue;
+        }
+
+        if(t < tNearest) {
+            tNearest = t;
+            nearest = i;
+        }
+    }
+}
+
 kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
                         const device Triangle* triangles [[buffer(1)]],
                         const device Pointlight* pointlights [[buffer(2)]],
@@ -133,35 +172,30 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
     if(pixel.x >= output.get_width() ||
        pixel.y >= output.get_height()) {return;}
 
-    float4 color = float4(0.0f, 0.0f, 0.0f, 1.0f);
+    float4 color = float4(0.0f, 0.0f, 0.0f, 0.0f);
+    float3 throughput = float3(1.0f, 1.0f, 1.0f);
     
     //calculate camera ray:
     uint2 imgSize = uint2(output.get_width(), output.get_height());
-    float3 camRay = createCameraRay(settings, camera, pixel, imgSize);
 
-    float tNearest = FLT_MAX;
-    int nearest = -1;
+    float3 origin = float3(camera.origin.x, camera.origin.y, camera.origin.z);
+    float3 ray = createCameraRay(settings, camera, pixel, imgSize);
 
-    for (uint i = 0; i < trianglesSize; i++) {
-        float t = FLT_MAX;
+    for(int i = 0; i <= settings.rayBounces; i++) { // always runs at leaast one time
 
-        if(!intersect(settings, triangles[i], vertices, float3(camera.origin.x, camera.origin.y, camera.origin.z), camRay, t)) {
-            continue;
+        float tNearest = FLT_MAX;
+        int nearest = -1;
+
+        intersectsAny(triangles, vertices, pointlights, settings, trianglesSize, origin, ray, tNearest, nearest);
+
+        if(nearest < 0) {
+            output.write(color, pixel);
+            return;
         }
-
-        if(t < tNearest) {
-            tNearest = t;
-            nearest = i;
-        }
-    }
-
-    if(nearest >= 0) {
+        
         float weight = 0.0f;
-        float3 origin = float3(camera.origin.x,
-                                camera.origin.y,
-                                camera.origin.z);
 
-        float3 intersectPoint = origin + tNearest * camRay;
+        float3 intersectPoint = origin + tNearest * ray;
         float3 a = toFloat3(vertices[triangles[nearest].a]);
         float3 b = toFloat3(vertices[triangles[nearest].b]);
         float3 c = toFloat3(vertices[triangles[nearest].c]);
@@ -169,6 +203,8 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
         float3 ab = b - a;
         float3 ac = c - a;
         float3 normal = normalize(cross(ab, ac));
+
+        Vec3D albedo = triangles[nearest].material.albedo;
 
         if(canSeeLightSource(settings,
                             triangles,
@@ -183,9 +219,24 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
                             normal,
                             weight)) {
 
-            Vec3D albedo = triangles[nearest].material.albedo;
-            color = float4(albedo.x * abs(weight), albedo.y * abs(weight), albedo.z * abs(weight), 1.0f);
+            color += float4(albedo.x * abs(weight) * throughput.x, albedo.y * abs(weight) * throughput.y, albedo.z * abs(weight) * throughput.z, 1.0f);
         }
+        throughput *= float3(albedo.x, albedo.y, albedo.z);
+
+        float roughness = triangles[nearest].material.roughness;
+        //float metallicness = triangles[nearest].material.metallicness;
+
+        float3 reflectedRay = reflect(ray, normal);
+
+        if(roughness == 0) {
+            ray = reflectedRay;
+        } else {
+            float3 diffuseRay = float3(1.0f, 1.0f, 1.0f);
+            ray = normalize(mix(reflectedRay, diffuseRay, roughness));
+        }
+
+        origin = intersectPoint + 1e-4f * ray;
+
     }
 
     output.write(color, pixel);

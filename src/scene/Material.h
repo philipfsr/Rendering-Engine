@@ -6,7 +6,7 @@ struct Material {
 
     Vec3D albedo;
     float roughness;
-    float metallic;
+    float metallicness;
     Vec3D emissionColor;
     float emissionStrength;
 
