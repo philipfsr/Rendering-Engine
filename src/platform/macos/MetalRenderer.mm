@@ -1,3 +1,4 @@
+#include "scene/BVH.h"
 #include "scene/Camera.h"
 #import <Cocoa/Cocoa.h>
 #import <Metal/Metal.h>
@@ -16,6 +17,8 @@ id<MTLDevice> device;
 id<MTLBuffer> vertexBuffer;
 id<MTLBuffer> triangleBuffer;
 id<MTLBuffer> pointlightBuffer;
+id<MTLBuffer> bvhBuffer;
+id<MTLBuffer> bvhTriangleIndicesBuffer;
 id<MTLComputePipelineState> pipelineState;
 
 
@@ -99,6 +102,20 @@ bool initializeMetal(GLFWwindow* window, Scene* scene) {
         options:MTLResourceStorageModeShared
     ];
 
+    bvhBuffer = [
+        device
+        newBufferWithBytes:scene->bvhNodes.data()
+        length:scene->bvhNodes.size() * sizeof(BVH)
+        options:MTLResourceStorageModeShared
+    ];
+
+    bvhTriangleIndicesBuffer = [
+        device
+        newBufferWithBytes:scene->triangleIndices.data()
+        length:scene->bvhNodes.size() * sizeof(uint32_t)
+        options:MTLResourceStorageModeShared
+    ];
+
     if(vertexBuffer == nil || triangleBuffer == nil || pointlightBuffer == nil) {return false;}
 
     return true;
@@ -144,10 +161,12 @@ void renderMetalFrame(GLFWwindow* window, Scene* scene, Settings* settings) {
         [computeEncoder setBuffer:vertexBuffer offset:0 atIndex:0];
         [computeEncoder setBuffer:triangleBuffer offset:0 atIndex:1];
         [computeEncoder setBuffer:pointlightBuffer offset:0 atIndex:2];
-        [computeEncoder setBytes:&scene->camera length:sizeof(Camera) atIndex:3];
-        [computeEncoder setBytes:&triangleCount length:sizeof(triangleCount) atIndex:4];
-        [computeEncoder setBytes:&pointlightCount length:sizeof(pointlightCount) atIndex:5];
-        [computeEncoder setBytes:settings length:sizeof(Settings) atIndex:6];
+        [computeEncoder setBuffer:bvhBuffer offset:0 atIndex:3];
+        [computeEncoder setBuffer:bvhTriangleIndicesBuffer offset:0 atIndex:4];
+        [computeEncoder setBytes:&scene->camera length:sizeof(Camera) atIndex:5];
+        [computeEncoder setBytes:&triangleCount length:sizeof(triangleCount) atIndex:6];
+        [computeEncoder setBytes:&pointlightCount length:sizeof(pointlightCount) atIndex:7];
+        [computeEncoder setBytes:settings length:sizeof(Settings) atIndex:8];
 
         [computeEncoder setTexture:outputTexture atIndex:0];
 

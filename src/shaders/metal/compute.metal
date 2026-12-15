@@ -4,6 +4,7 @@
 #include "geometry/Triangle.h"
 #include "geometry/Vertex.h"
 #include "geometry/Pointlight.h"
+#include "scene/BVH.h"
 
 using namespace metal;
 
@@ -139,6 +140,8 @@ return true;
 void intersectsAny(const device Triangle* triangles,
                     const device Vertex* vertices,
                     const device Pointlight* pointlights,
+                    const device BVH* bvhNodes,
+                    const device uint32_t* triangleIndices,
                     constant Settings& settings,
                     constant uint& trianglesSize,
                     float3 origin,
@@ -163,10 +166,12 @@ void intersectsAny(const device Triangle* triangles,
 kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
                         const device Triangle* triangles [[buffer(1)]],
                         const device Pointlight* pointlights [[buffer(2)]],
-                        constant Camera& camera [[buffer(3)]],
-                        constant uint& trianglesSize [[buffer(4)]],
-                        constant uint& pointlightSize [[buffer(5)]],
-                        constant Settings& settings [[buffer(6)]],
+                        const device BVH* bvhNodes [[buffer(3)]],
+                        const device uint32_t* triangleIndices [[buffer(4)]],
+                        constant Camera& camera [[buffer(5)]],
+                        constant uint& trianglesSize [[buffer(6)]],
+                        constant uint& pointlightSize [[buffer(7)]],
+                        constant Settings& settings [[buffer(8)]],
                         texture2d<float, access::write> output [[texture(0)]],
                         uint2 pixel [[thread_position_in_grid]]) {
     if(pixel.x >= output.get_width() ||
@@ -186,7 +191,7 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
         float tNearest = FLT_MAX;
         int nearest = -1;
 
-        intersectsAny(triangles, vertices, pointlights, settings, trianglesSize, origin, ray, tNearest, nearest);
+        intersectsAny(triangles, vertices, pointlights, bvhNodes, triangleIndices, settings, trianglesSize, origin, ray, tNearest, nearest);
 
         if(nearest < 0) {
             output.write(color, pixel);
