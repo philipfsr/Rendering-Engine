@@ -138,7 +138,8 @@ bool initialize() {
 }
 
 bool loadScene(Scene* scene) {
-    return scene->loadObjects();
+    return scene->loadObjects() && scene->loadBVH();
+
 }
 
 int main() {

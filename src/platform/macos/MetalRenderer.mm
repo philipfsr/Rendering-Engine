@@ -18,9 +18,6 @@ id<MTLBuffer> triangleBuffer;
 id<MTLBuffer> pointlightBuffer;
 id<MTLComputePipelineState> pipelineState;
 
-std::vector<Vertex> vertices;
-std::vector<Triangle> triangles;
-
 
 bool initializeMetal(GLFWwindow* window, Scene* scene) {
 
@@ -81,32 +78,17 @@ bool initializeMetal(GLFWwindow* window, Scene* scene) {
     [view setWantsLayer:YES];
     [view setLayer:layer];
 
-    vertices.clear();
-    triangles.clear();
-
-    for(const Object& object : scene->objects) {
-        uint32_t offset = vertices.size();
-
-        for(const Vertex& vertex : object.vertices) {
-            vertices.push_back(vertex);
-        }
-
-        for(Triangle triangle : object.triangles) {
-            triangles.push_back(Triangle{triangle.a + offset, triangle.b + offset, triangle.c + offset, triangle.material});
-        }
-    }
-
     vertexBuffer = [
         device
-        newBufferWithBytes:vertices.data()
-        length:vertices.size() * sizeof(Vertex)
+        newBufferWithBytes:scene->vertices.data()
+        length:scene->vertices.size() * sizeof(Vertex)
         options:MTLResourceStorageModeShared
     ];
 
     triangleBuffer = [
         device
-        newBufferWithBytes:triangles.data()
-        length:triangles.size() * sizeof(Triangle)
+        newBufferWithBytes:scene->triangles.data()
+        length:scene->triangles.size() * sizeof(Triangle)
         options:MTLResourceStorageModeShared
     ];
 
@@ -124,7 +106,7 @@ bool initializeMetal(GLFWwindow* window, Scene* scene) {
 
 void renderMetalFrame(GLFWwindow* window, Scene* scene, Settings* settings) {
 
-    if(scene->objects.empty()) {return;}
+    if(scene->vertices.empty() || scene->triangles.empty()) {return;}
 
     const auto& vertices = scene->objects[0].vertices;
     if(vertices.empty()) {return;}
@@ -156,7 +138,7 @@ void renderMetalFrame(GLFWwindow* window, Scene* scene, Settings* settings) {
 
         [computeEncoder setComputePipelineState:pipelineState];
 
-        uint32_t triangleCount = static_cast<uint32_t>(triangles.size());
+        uint32_t triangleCount = static_cast<uint32_t>(scene->triangles.size());
         uint32_t pointlightCount = static_cast<uint32_t>(scene->pointlights.size());
 
         [computeEncoder setBuffer:vertexBuffer offset:0 atIndex:0];

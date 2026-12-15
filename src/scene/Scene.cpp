@@ -1,5 +1,8 @@
 #include "Scene.h"
 #include "geometry/Vec3D.h"
+#include <cfloat>
+#include <cstdint>
+#include <numeric>
 #include <vector>
 
 Scene::Scene() {
@@ -13,6 +16,9 @@ Scene::Scene() {
 }
 
 bool Scene::loadObjects() {
+    vertices.clear();
+    triangles.clear();
+
     Object room{};
     Object bed{};
     Object bedside{};
@@ -804,6 +810,143 @@ bool Scene::loadObjects() {
     };
 
     this->objects = std::vector<Object>{room, bed, bedside, desk, chair, art};
+
+    for(const Object& object : objects) {
+        uint32_t offset = vertices.size();
+
+        for(const Vertex& vertex : object.vertices) {
+            vertices.push_back(vertex);
+        }
+
+        for(const Triangle& triangle : object.triangles) {
+            triangles.push_back(Triangle{triangle.a + offset, triangle.b + offset, triangle.c + offset, triangle.material});
+        }
+    }
+
+    return true;
+}
+
+Vec3D Scene::findMin(uint32_t start, uint32_t end) {
+    Vec3D minVec = Vec3D{FLT_MAX, FLT_MAX, FLT_MAX};
+
+    for(int i = start; i < end; i++) {
+        minVec.x = std::min({minVec.x,
+                    vertices[triangles[triangleIndices[i]].a].x,
+                    vertices[triangles[triangleIndices[i]].b].x,
+                    vertices[triangles[triangleIndices[i]].c].x});
+        minVec.y = std::min({minVec.y,
+                    vertices[triangles[triangleIndices[i]].a].y,
+                    vertices[triangles[triangleIndices[i]].b].y,
+                    vertices[triangles[triangleIndices[i]].c].y});
+        minVec.z = std::min({minVec.z,
+                    vertices[triangles[triangleIndices[i]].a].z,
+                    vertices[triangles[triangleIndices[i]].b].z,
+                    vertices[triangles[triangleIndices[i]].c].z});
+    }
+    return minVec;
+}
+
+Vec3D Scene::findMax(uint32_t start, uint32_t end) {
+    Vec3D maxVec = Vec3D{FLT_MIN, FLT_MIN, FLT_MIN};
+
+    for(int i = start; i < end; i++) {
+        maxVec.x = std::max({maxVec.x,
+                    vertices[triangles[triangleIndices[i]].a].x,
+                    vertices[triangles[triangleIndices[i]].b].x,
+                    vertices[triangles[triangleIndices[i]].c].x});
+        maxVec.y = std::max({maxVec.y,
+                    vertices[triangles[triangleIndices[i]].a].y,
+                    vertices[triangles[triangleIndices[i]].b].y,
+                    vertices[triangles[triangleIndices[i]].c].y});
+        maxVec.z = std::max({maxVec.z,
+                    vertices[triangles[triangleIndices[i]].a].z,
+                    vertices[triangles[triangleIndices[i]].b].z,
+                    vertices[triangles[triangleIndices[i]].c].z});
+    }
+    return maxVec;
+}
+
+Vec3D Scene::getCenter(uint32_t i) {
+    Vertex a = vertices[triangles[i].a];
+    Vertex b = vertices[triangles[i].b];
+    Vertex c = vertices[triangles[i].c];
+
+    return Vec3D{(a.x + b.x + c.x) / 3,
+                (a.y + b.y + c.y) / 3,
+                (a.z + b.z + c.z) / 3};
+}
+
+void Scene::buildBVH(uint32_t nodeIndex, uint32_t start, uint32_t end) {
+
+    if(end <= start) {return;}
+
+    Vec3D min = findMin(start, end);
+    Vec3D max = findMax(start, end);
+    
+    AABB aabb = AABB{min, max};
+    BVH bvh = BVH{aabb, 0, 0};
+    bvh.aabb = aabb;
+    uint32_t range = end - start;
+    uint32_t mid = start + int(floor(range / 2));
+
+    if(range < 4) { //leaf node
+
+        bvh.leftIndex = start;
+        bvh.triangleCount = range;
+        
+        bvhNodes[nodeIndex] = bvh;
+
+        return;
+    }
+
+    //variables for finding longest axis
+    float x = max.x - min.x;
+    float y = max.y - min.y;
+    float z = max.z - min.z;
+    float maximum = std::max({x, y, z});
+
+    if(x == maximum) {
+        std::sort(triangleIndices.begin() + start,
+                    triangleIndices.begin() + end,
+                    [this](uint32_t a, uint32_t b) {
+                        return getCenter(a).x < getCenter(b).x;
+                    });
+    } else if(y == maximum) {
+        std::sort(triangleIndices.begin() + start,
+                    triangleIndices.begin() + end,
+                    [this](uint32_t a, uint32_t b) {
+                        return getCenter(a).y < getCenter(b).y;
+                    });
+    } else {
+        std::sort(triangleIndices.begin() + start,
+                    triangleIndices.begin() + end,
+                    [this](uint32_t a, uint32_t b) {
+                        return getCenter(a).z < getCenter(b).z;
+                    });
+    }
+
+    uint32_t leftIndex = bvhNodes.size();
+    bvh.leftIndex = leftIndex;
+
+    bvhNodes[nodeIndex] = bvh;
+    bvhNodes.emplace_back();
+    bvhNodes.emplace_back();
+ 
+
+    buildBVH(leftIndex, start, mid);
+    buildBVH(leftIndex + 1, mid, end);
+}
+
+bool Scene::loadBVH() {
+    if(this->triangles.empty()) {return false;}
+
+    triangleIndices.resize(triangles.size());
+    std::iota(triangleIndices.begin(), triangleIndices.end(), 0);
+
+    bvhNodes.clear();
+    bvhNodes.emplace_back();
+
+    buildBVH(0, 0, triangles.size());
 
     return true;
 }
