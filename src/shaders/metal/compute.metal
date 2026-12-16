@@ -38,7 +38,42 @@ bool insideBarycentricCoordinates(float3 p,
  * 
  * @return boolean if it intersects or not.
  */
-bool intersect(constant Settings& settings,
+ bool intersectMollerTrumbore(constant Settings& settings,
+                const device Triangle& triangle,
+                const device Vertex* vertices,
+                float3 origin,
+                float3 direction,
+                thread float& t) {
+    float3 a = toFloat3(vertices[triangle.a]);
+    float3 b = toFloat3(vertices[triangle.b]);
+    float3 c = toFloat3(vertices[triangle.c]);
+
+    float3 ab = b - a;
+    float3 ac = c - a;
+
+    float3 p = cross(direction, ac);
+    float det = dot(ab, p);
+    if(det < 1e-4f) {return false;}
+
+    float3 vecT = origin - a;
+
+    float u = dot(vecT, p);
+    if(u < 0 || u > det) {return false;}
+
+    float3 q = cross(vecT, ab);
+
+    float v = dot(direction, q);
+    if(v < 0 || u + v > det) {return false;}
+
+    t = dot(ac, q);
+    float invDet = 1 / det;
+    t *= invDet;
+    u *= invDet;
+    v *= invDet;
+
+    return t > 1e-4f;
+}
+bool intersectBarycentric(constant Settings& settings,
                 const device Triangle& triangle,
                 const device Vertex* vertices,
                 float3 origin,
@@ -151,7 +186,7 @@ void intersectsAny(const device Triangle* triangles,
             for (uint i = 0; i < bvh.triangleCount; i++) {
                 float t = FLT_MAX;
 
-                if(!intersect(settings, triangles[triangleIndices[leftIndex+i]], vertices, origin, ray, t)) {
+                if(!intersectMollerTrumbore(settings, triangles[triangleIndices[leftIndex+i]], vertices, origin, ray, t)) {
                     continue;
                 }
 
@@ -220,7 +255,7 @@ void intersectsAnyShadow(const device Triangle* triangles,
             for (uint i = 0; i < bvh.triangleCount; i++) {
                 float t = FLT_MAX;
 
-                if(!intersect(settings, triangles[triangleIndices[leftIndex+i]], vertices, origin, ray, t)) {
+                if(!intersectMollerTrumbore(settings, triangles[triangleIndices[leftIndex+i]], vertices, origin, ray, t)) {
                     continue;
                 }
 
