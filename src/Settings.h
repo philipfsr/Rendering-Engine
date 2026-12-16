@@ -4,5 +4,5 @@ struct Settings {
     float fov;
     int rayBounces;
 
-    float sensitivity;
+    float sensitivity, movementSpeed;
 };

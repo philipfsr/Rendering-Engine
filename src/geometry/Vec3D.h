@@ -23,6 +23,10 @@ struct Vec3D {
     Vec3D operator-(const Vec3D& other) const;
     Vec3D& operator+=(const Vec3D& other);
     Vec3D& operator-=(const Vec3D& other);
-    Vec3D operator*(float other) const;
-    Vec3D operator/(float other) const;
+    Vec3D operator*(float f) const;
+    Vec3D operator/(float f) const;
+    Vec3D& operator*=(const Vec3D& other);
+    Vec3D& operator/=(const Vec3D& other);
+    Vec3D& operator*=(float f);
+    Vec3D& operator/=(float f);
 };

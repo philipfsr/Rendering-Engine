@@ -23,9 +23,10 @@ void loadSettings() {
     settings.rayBounces = 3;
 
     settings.sensitivity = 0.1f;
+    settings.movementSpeed = 25.0f;
 }
 
-void handleInputs(GLFWwindow* window) {
+void handleInputs(GLFWwindow* window, double frameTime, float movementSpeed) {
 
         if(glfwGetKey(window, GLFW_KEY_ESCAPE)) {
             glfwSetWindowShouldClose(window, GLFW_TRUE);
@@ -58,6 +59,8 @@ void handleInputs(GLFWwindow* window) {
         if(glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) {
             move -= Vec3D(0, 1, 0);
         }
+
+        move *= frameTime * movementSpeed;
 
         double mouseX, mouseY;
 
@@ -159,11 +162,15 @@ int main() {
 
     double startTime = glfwGetTime();
     int frames = 0;
+    double lastFrame = glfwGetTime();
     //rendering loop
     while (!glfwWindowShouldClose(window)) {
         frames++;
         double time = glfwGetTime();
         double elapsed = time - startTime;
+
+        double frameTime = glfwGetTime() - lastFrame;
+        lastFrame = glfwGetTime();
 
         if(elapsed >= 0.25) {
             int fps = static_cast<int>(frames / elapsed);
@@ -177,7 +184,7 @@ int main() {
 
         glfwPollEvents();
 
-        handleInputs(window);
+        handleInputs(window, frameTime, settings.movementSpeed);
 
         #if defined(USE_METAL)
             renderMetalFrame(window, &scene, &settings);

@@ -105,3 +105,31 @@ Vec3D Vec3D::operator*(float f) const {
 Vec3D Vec3D::operator/(float f) const {
     return Vec3D{this->x / f, this->y / f, this->z / f};
 }
+
+Vec3D& Vec3D::operator*=(const Vec3D& other) {
+    this->x *= other.x;
+    this->y *= other.y;
+    this->z *= other.z;
+    return *this;
+}
+
+Vec3D& Vec3D::operator/=(const Vec3D& other) {
+    this->x /= other.x;
+    this->y /= other.y;
+    this->z /= other.z;
+    return *this;
+}
+
+Vec3D& Vec3D::operator*=(float f) {
+    this->x *= f;
+    this->y *= f;
+    this->z *= f;
+    return *this;
+}
+
+Vec3D& Vec3D::operator/=(float f) {
+    this->x /= f;
+    this->y /= f;
+    this->z /= f;
+    return *this;
+}
