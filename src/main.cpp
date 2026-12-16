@@ -20,7 +20,7 @@ double lastMouseX, lastMouseY;
 
 void loadSettings() {
     settings.fov = 80.0f;
-    settings.rayBounces = 3;
+    settings.rayBounces = 2;
 
     settings.sensitivity = 0.1f;
     settings.movementSpeed = 25.0f;

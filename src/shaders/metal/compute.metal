@@ -166,7 +166,7 @@ void intersectsAny(const device Triangle* triangles,
     float3 inverseDirection = 1.0f / ray;
 
     //Traverse BVH
-    uint stack[32];
+    uint stack[16];
     uint stackSize = 0;
 
     stack[stackSize++] = 0;
@@ -348,6 +348,7 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
     float3 ray = createCameraRay(settings, camera, pixel, imgSize);
 
     for(int i = 0; i <= settings.rayBounces; i++) { // always runs at leaast one time
+        if(max(throughput.x, max(throughput.y, throughput.z)) < 0.05f) {break;}
 
         float tNearest = FLT_MAX;
         int nearest = -1;
