@@ -847,7 +847,7 @@ Vec3D Scene::findMin(uint32_t start, uint32_t end) {
 }
 
 Vec3D Scene::findMax(uint32_t start, uint32_t end) {
-    Vec3D maxVec = Vec3D{FLT_MIN, FLT_MIN, FLT_MIN};
+    Vec3D maxVec = Vec3D{-FLT_MAX, -FLT_MAX, -FLT_MAX};
 
     for(int i = start; i < end; i++) {
         maxVec.x = std::max({maxVec.x,

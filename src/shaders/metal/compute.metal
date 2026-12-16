@@ -91,43 +91,22 @@ float3 createCameraRay(constant Settings& settings,
     return normalize(facing + right * (x * halfWidth) + up * (y * halfHeight));
 }
 
-bool canSeeLightSource(constant Settings& settings,
-                        const device Triangle* triangles,
-                        uint trianglesSize,
-                        const device Pointlight* pointlights,
-                        uint pointlightSize,
-                        const device Vertex* vertices,
-                        float tNearest,
-                        int nearest,
-                        constant Camera& camera,
-                        float3 intersectPoint,
-                        float3 normal,
-                        thread float& weight) {
-    for(uint i = 0; i < pointlightSize; i++) {
-        float3 direction = float3(pointlights[i].position.x,pointlights[i].position.y,pointlights[i].position.z) - intersectPoint;
-        float distance = length(direction);
+bool intersectAABB(float3 origin, float3 inverseDirection, const device AABB& aabb, float& tmin, float closestHit) {
+    float3 minimum = float3(aabb.min.x, aabb.min.y, aabb.min.z);
+    float3 maximum =  float3(aabb.max.x, aabb.max.y, aabb.max.z);
 
-        for (uint j = 0; j < trianglesSize; j++) {
-            float tTemp = FLT_MAX;
-            if((int)j == nearest) {continue;}
+    float3 t1 = (minimum - origin) * inverseDirection;
+    float3 t2 = (maximum - origin) * inverseDirection;
 
-            if(intersect(settings,
-                        triangles[j],
-                        vertices,
-                        intersectPoint,
-                        normalize(direction),
-                        tTemp)) {
-                if(tTemp <= distance && tTemp > 0) {
-                    return false;
-                }
-            }
-        }
+    float3 tMin = min(t1, t2);
+    float3 tMax = max(t1, t2);
 
-        weight = max(weight, dot(normal, normalize(direction)));
-        break;
-    }
+    float tNear = max(tMin.x, max(tMin.y, tMin.z));
+    float tFar = min(tMax.x, min(tMax.y, tMax.z));
 
-return true;
+    tmin = max(tNear, 0.0f);
+
+    return tmin <= tFar && tNear <= closestHit;
 }
 
 /**
@@ -143,24 +122,101 @@ void intersectsAny(const device Triangle* triangles,
                     const device BVH* bvhNodes,
                     const device uint32_t* triangleIndices,
                     constant Settings& settings,
-                    constant uint& trianglesSize,
+                    //constant uint& trianglesSize,
                     float3 origin,
                     float3 ray,
                     thread float& tNearest,
                     thread int& nearest) {
 
-    for (uint i = 0; i < trianglesSize; i++) {
-        float t = FLT_MAX;
+    float3 inverseDirection = 1.0f / ray;
 
-        if(!intersect(settings, triangles[i], vertices, origin, ray, t)) {
-            continue;
+    //Traverse BVH
+    uint stack[32];
+    uint stackSize = 0;
+
+    stack[stackSize++] = 0;
+
+    float tmin = FLT_MAX;
+
+    if(!intersectAABB(origin, inverseDirection, bvhNodes[0].aabb, tmin, tNearest)) {
+        return;
+    }
+
+    while(stackSize > 0) {
+        uint nodeIndex = stack[--stackSize];
+        BVH bvh = bvhNodes[nodeIndex];
+        uint leftIndex = bvh.leftIndex;
+
+        if(bvh.triangleCount > 0) { //Leaf node -> test triangles
+            for (uint i = 0; i < bvh.triangleCount; i++) {
+                float t = FLT_MAX;
+
+                if(!intersect(settings, triangles[triangleIndices[leftIndex+i]], vertices, origin, ray, t)) {
+                    continue;
+                }
+
+                if(t < tNearest) {
+                    tNearest = t;
+                    nearest = triangleIndices[leftIndex + i];
+                }
+            }
+        } else {
+            float tmin1 = FLT_MAX;
+            bool intersect1 = intersectAABB(origin, inverseDirection, bvhNodes[leftIndex].aabb, tmin1, tNearest);
+            float tmin2 = FLT_MAX;
+            bool intersect2 = intersectAABB(origin, inverseDirection, bvhNodes[leftIndex+1].aabb, tmin2, tNearest);
+
+            if(intersect1 && intersect2) {
+                if(tmin1 < tmin2) {
+                    stack[stackSize++] = leftIndex + 1;
+                    stack[stackSize++] = leftIndex;
+                } else {
+                    stack[stackSize++] = leftIndex;
+                    stack[stackSize++] = leftIndex + 1;
+                }
+            } else if(intersect1) {
+                stack[stackSize++] = leftIndex;
+            } else if(intersect2) {
+                stack[stackSize++] = leftIndex + 1;
+            }
         }
+        
+    }
 
-        if(t < tNearest) {
-            tNearest = t;
-            nearest = i;
+}
+
+bool canSeeLightSource(constant Settings& settings,
+                        const device Triangle* triangles,
+                        uint trianglesSize,
+                        const device Pointlight* pointlights,
+                        uint pointlightSize,
+                        const device Vertex* vertices,
+                        const device BVH* bvhNodes, 
+                        const device uint32_t* triangleIndices,
+                        float tNearest,
+                        int nearest,
+                        constant Camera& camera,
+                        float3 intersectPoint,
+                        float3 normal,
+                        thread float& weight) {
+    for(uint i = 0; i < pointlightSize; i++) {
+        float3 direction = float3(pointlights[i].position.x,pointlights[i].position.y,pointlights[i].position.z) - intersectPoint;
+        float distance = length(direction);
+
+        float tNearest = distance - 1e-4f;
+        int nearest = -1;
+
+        float3 ray = normalize(direction);
+
+        intersectsAny(triangles, vertices, pointlights, bvhNodes, triangleIndices, settings, intersectPoint + 1e-4f * ray, ray, tNearest, nearest);
+
+        if(nearest < 0) {
+            weight = max(weight, dot(normal, normalize(direction)));
+            return true;
         }
     }
+
+return false;
 }
 
 kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
@@ -191,7 +247,7 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
         float tNearest = FLT_MAX;
         int nearest = -1;
 
-        intersectsAny(triangles, vertices, pointlights, bvhNodes, triangleIndices, settings, trianglesSize, origin, ray, tNearest, nearest);
+        intersectsAny(triangles, vertices, pointlights, bvhNodes, triangleIndices, settings, origin, ray, tNearest, nearest);
 
         if(nearest < 0) {
             output.write(color, pixel);
@@ -217,6 +273,8 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
                             pointlights,
                             pointlightSize,
                             vertices,
+                            bvhNodes,
+                            triangleIndices,
                             tNearest,
                             nearest,
                             camera,

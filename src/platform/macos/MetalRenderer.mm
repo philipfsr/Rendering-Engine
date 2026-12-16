@@ -36,6 +36,7 @@ bool initializeMetal(GLFWwindow* window, Scene* scene) {
     layer.device = device;
     layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
     layer.framebufferOnly = NO;
+    layer.displaySyncEnabled = NO; //VSync
 
     cmdQueue = [device newCommandQueue];
     if(cmdQueue == nil) {return false;}
@@ -112,7 +113,7 @@ bool initializeMetal(GLFWwindow* window, Scene* scene) {
     bvhTriangleIndicesBuffer = [
         device
         newBufferWithBytes:scene->triangleIndices.data()
-        length:scene->bvhNodes.size() * sizeof(uint32_t)
+        length:scene->triangleIndices.size() * sizeof(uint32_t)
         options:MTLResourceStorageModeShared
     ];
 
