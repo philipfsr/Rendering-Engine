@@ -5,6 +5,7 @@
 #import <QuartzCore/CAMetalLayer.h>
 
 #include <cstdint>
+#include <vector>
 #include <iostream>
 #include "MetalRenderer.h"
 #include "geometry/Triangle.h"
@@ -22,7 +23,48 @@ id<MTLBuffer> bvhTriangleIndicesBuffer;
 id<MTLComputePipelineState> pipelineState;
 
 
-bool initializeMetal(GLFWwindow* window, Scene* scene) {
+static id<MTLAccelerationStructure> metalScene;
+
+static bool buildMetalScene(const Scene& scene) {
+    
+    std::vector<uint32_t> indices;
+    indices.reserve(scene.triangles.size() * 3);
+    for (const Triangle& triangle : scene.triangles) {
+        indices.insert(indices.end(), {triangle.a, triangle.b, triangle.c});
+    }
+    id<MTLBuffer> indexBuffer = [device newBufferWithBytes:indices.data()
+        length:indices.size() * sizeof(uint32_t) options:MTLResourceStorageModeShared];
+    if (!indexBuffer) return false;
+
+    auto geometry = [MTLAccelerationStructureTriangleGeometryDescriptor descriptor];
+    geometry.vertexBuffer = vertexBuffer;
+    geometry.vertexStride = sizeof(Vertex);
+    geometry.indexBuffer = indexBuffer;
+    geometry.indexType = MTLIndexTypeUInt32;
+    geometry.triangleCount = scene.triangles.size();
+    geometry.opaque = YES;
+
+    auto descriptor = [MTLPrimitiveAccelerationStructureDescriptor descriptor];
+    descriptor.geometryDescriptors = @[geometry];
+    auto sizes = [device accelerationStructureSizesWithDescriptor:descriptor];
+    metalScene = [device newAccelerationStructureWithSize:sizes.accelerationStructureSize];
+    id<MTLBuffer> scratch = [device newBufferWithLength:sizes.buildScratchBufferSize
+                                              options:MTLResourceStorageModePrivate];
+    if (!metalScene || !scratch) return false;
+
+    id<MTLCommandBuffer> build = [cmdQueue commandBuffer];
+    auto encoder = [build accelerationStructureCommandEncoder];
+    if (!encoder) return false;
+    [encoder buildAccelerationStructure:metalScene descriptor:descriptor
+                          scratchBuffer:scratch scratchBufferOffset:0];
+    [encoder endEncoding];
+    [build commit];
+    [build waitUntilCompleted];
+    if (build.error) NSLog(@"Metal BVH build failed: %@", build.error);
+    return build.status == MTLCommandBufferStatusCompleted;
+}
+
+bool initializeMetal(GLFWwindow* window, Scene* scene, Settings* settings) {
 
     device = MTLCreateSystemDefaultDevice();
     if(device == nullptr) {
@@ -50,6 +92,10 @@ bool initializeMetal(GLFWwindow* window, Scene* scene) {
     std::cout << "Loading Shaders\n";
     //id<MTLFunction> vertexShader = [library newFunctionWithName:@"vertexShader"];
     //id<MTLFunction> fragmentShader = [library newFunctionWithName:@"fragmentShader"];
+    if (settings->useMetalRT && !device.supportsRaytracing) {
+        NSLog(@"Metal ray tracing unavailable");
+        return false;
+    }
     id<MTLFunction> computeShader = [library newFunctionWithName:@"computeShader"];
 
     if(computeShader == nil){
@@ -119,6 +165,8 @@ bool initializeMetal(GLFWwindow* window, Scene* scene) {
 
     if(vertexBuffer == nil || triangleBuffer == nil || pointlightBuffer == nil) {return false;}
 
+    if (settings->useMetalRT && !buildMetalScene(*scene)) return false;
+    std::cout << (settings->useMetalRT ? "Metal ray tracing active\n" : "Custom BVH active\n");
     return true;
 }
 
@@ -168,7 +216,7 @@ void renderMetalFrame(GLFWwindow* window, Scene* scene, Settings* settings) {
         [computeEncoder setBytes:&triangleCount length:sizeof(triangleCount) atIndex:6];
         [computeEncoder setBytes:&pointlightCount length:sizeof(pointlightCount) atIndex:7];
         [computeEncoder setBytes:settings length:sizeof(Settings) atIndex:8];
-
+        if (metalScene) [computeEncoder setAccelerationStructure:metalScene atBufferIndex:9];
         [computeEncoder setTexture:outputTexture atIndex:0];
 
         MTLSize gridSize = MTLSizeMake(outputTexture.width, outputTexture.height, 1);

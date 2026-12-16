@@ -21,6 +21,7 @@ double lastMouseX, lastMouseY;
 void loadSettings() {
     settings.fov = 80.0f;
     settings.rayBounces = 2;
+    settings.useMetalRT = true;
 
     settings.sensitivity = 0.1f;
     settings.movementSpeed = 25.0f;
@@ -123,7 +124,7 @@ bool initialize() {
 
     #if defined(USE_METAL)
         std::cout << "initializing metal\n";
-        if(!initializeMetal(window, &scene)) {
+        if(!initializeMetal(window, &scene, &settings)) {
             glfwDestroyWindow(window);
             glfwTerminate();
             return false;

@@ -11,6 +11,6 @@
 
 struct GLFWwindow;
 
-bool initializeMetal(GLFWwindow* window, Scene* scene);
+bool initializeMetal(GLFWwindow* window, Scene* scene, Settings* settings);
 
 void renderMetalFrame(GLFWwindow* window, Scene* scene, Settings* settings);

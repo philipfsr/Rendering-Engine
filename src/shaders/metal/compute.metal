@@ -1,4 +1,5 @@
 #include <metal_stdlib>
+#include <metal_raytracing>
 #include "Settings.h"
 #include "scene/Camera.h"
 #include "geometry/Triangle.h"
@@ -290,7 +291,27 @@ void intersectsAnyShadow(const device Triangle* triangles,
 
 }
 
-bool canSeeLightSource(constant Settings& settings,
+void traceMetal(raytracing::primitive_acceleration_structure scene,
+                float3 origin,
+                float3 direction,
+                bool shadow,
+                thread float& distance,
+                thread int& nearest) {
+    if (distance <= 1e-4f) return;
+    raytracing::ray r(origin, direction, 1e-4f, distance);
+    raytracing::intersector<raytracing::triangle_data> tracer;
+    tracer.set_triangle_front_facing_winding(winding::clockwise);
+    tracer.set_triangle_cull_mode(raytracing::triangle_cull_mode::back);
+    tracer.accept_any_intersection(shadow);
+    auto hit = tracer.intersect(r, scene);
+    if (hit.type == raytracing::intersection_type::triangle) {
+        distance = hit.distance;
+        nearest = int(hit.primitive_id);
+    }
+}
+
+bool canSeeLightSource(raytracing::primitive_acceleration_structure scene,
+                        constant Settings& settings,
                         const device Triangle* triangles,
                         uint trianglesSize,
                         const device Pointlight* pointlights,
@@ -313,7 +334,10 @@ bool canSeeLightSource(constant Settings& settings,
 
         float3 ray = normalize(direction);
 
-        intersectsAnyShadow(triangles, vertices, pointlights, bvhNodes, triangleIndices, settings, intersectPoint + 1e-4f * ray, ray, tNearest, nearest);
+        if (settings.useMetalRT)
+            traceMetal(scene, intersectPoint + 1e-4f * ray, ray, true, tNearest, nearest);
+        else
+            intersectsAnyShadow(triangles, vertices, pointlights, bvhNodes, triangleIndices, settings, intersectPoint + 1e-4f * ray, ray, tNearest, nearest);
 
         if(nearest < 0) {
             weight = max(weight, dot(normal, normalize(direction)));
@@ -333,6 +357,7 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
                         constant uint& trianglesSize [[buffer(6)]],
                         constant uint& pointlightSize [[buffer(7)]],
                         constant Settings& settings [[buffer(8)]],
+                        raytracing::primitive_acceleration_structure scene [[buffer(9)]],
                         texture2d<float, access::write> output [[texture(0)]],
                         uint2 pixel [[thread_position_in_grid]]) {
     if(pixel.x >= output.get_width() ||
@@ -353,7 +378,10 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
         float tNearest = FLT_MAX;
         int nearest = -1;
 
-        intersectsAny(triangles, vertices, pointlights, bvhNodes, triangleIndices, settings, origin, ray, tNearest, nearest);
+        if (useMetalRT)
+            traceMetal(scene, origin, ray, false, tNearest, nearest);
+        else
+            intersectsAny(triangles, vertices, pointlights, bvhNodes, triangleIndices, settings, origin, ray, tNearest, nearest);
 
         if(nearest < 0) {
             output.write(color, pixel);
@@ -373,7 +401,8 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
 
         Vec3D albedo = triangles[nearest].material.albedo;
 
-        if(canSeeLightSource(settings,
+        if(canSeeLightSource(scene,
+                            settings,
                             triangles,
                             trianglesSize,
                             pointlights,
