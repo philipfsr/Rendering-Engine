@@ -185,6 +185,76 @@ void intersectsAny(const device Triangle* triangles,
 
 }
 
+void intersectsAnyShadow(const device Triangle* triangles,
+                    const device Vertex* vertices,
+                    const device Pointlight* pointlights,
+                    const device BVH* bvhNodes,
+                    const device uint32_t* triangleIndices,
+                    constant Settings& settings,
+                    //constant uint& trianglesSize,
+                    float3 origin,
+                    float3 ray,
+                    thread float& tNearest,
+                    thread int& nearest) {
+
+    float3 inverseDirection = 1.0f / ray;
+
+    //Traverse BVH
+    uint stack[32];
+    uint stackSize = 0;
+
+    stack[stackSize++] = 0;
+
+    float tmin = FLT_MAX;
+
+    if(!intersectAABB(origin, inverseDirection, bvhNodes[0].aabb, tmin, tNearest)) {
+        return;
+    }
+
+    while(stackSize > 0) {
+        uint nodeIndex = stack[--stackSize];
+        BVH bvh = bvhNodes[nodeIndex];
+        uint leftIndex = bvh.leftIndex;
+
+        if(bvh.triangleCount > 0) { //Leaf node -> test triangles
+            for (uint i = 0; i < bvh.triangleCount; i++) {
+                float t = FLT_MAX;
+
+                if(!intersect(settings, triangles[triangleIndices[leftIndex+i]], vertices, origin, ray, t)) {
+                    continue;
+                }
+
+                if(t < tNearest) {
+                    tNearest = t;
+                    nearest = triangleIndices[leftIndex + i];
+                    return;
+                }
+            }
+        } else {
+            float tmin1 = FLT_MAX;
+            bool intersect1 = intersectAABB(origin, inverseDirection, bvhNodes[leftIndex].aabb, tmin1, tNearest);
+            float tmin2 = FLT_MAX;
+            bool intersect2 = intersectAABB(origin, inverseDirection, bvhNodes[leftIndex+1].aabb, tmin2, tNearest);
+
+            if(intersect1 && intersect2) {
+                if(tmin1 < tmin2) {
+                    stack[stackSize++] = leftIndex + 1;
+                    stack[stackSize++] = leftIndex;
+                } else {
+                    stack[stackSize++] = leftIndex;
+                    stack[stackSize++] = leftIndex + 1;
+                }
+            } else if(intersect1) {
+                stack[stackSize++] = leftIndex;
+            } else if(intersect2) {
+                stack[stackSize++] = leftIndex + 1;
+            }
+        }
+        
+    }
+
+}
+
 bool canSeeLightSource(constant Settings& settings,
                         const device Triangle* triangles,
                         uint trianglesSize,
@@ -208,7 +278,7 @@ bool canSeeLightSource(constant Settings& settings,
 
         float3 ray = normalize(direction);
 
-        intersectsAny(triangles, vertices, pointlights, bvhNodes, triangleIndices, settings, intersectPoint + 1e-4f * ray, ray, tNearest, nearest);
+        intersectsAnyShadow(triangles, vertices, pointlights, bvhNodes, triangleIndices, settings, intersectPoint + 1e-4f * ray, ray, tNearest, nearest);
 
         if(nearest < 0) {
             weight = max(weight, dot(normal, normalize(direction)));
