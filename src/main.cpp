@@ -59,6 +59,9 @@ void handleInputs(GLFWwindow* window, double frameTime, float movementSpeed) {
         if(glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) {
             move -= Vec3D(0, 1, 0);
         }
+        if(move.length() > 0.0f) {
+            move.norm();
+        }
 
         move *= frameTime * movementSpeed;
 
