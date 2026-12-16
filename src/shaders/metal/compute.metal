@@ -378,7 +378,7 @@ kernel void computeShader(const device Vertex* vertices [[buffer(0)]],
         float tNearest = FLT_MAX;
         int nearest = -1;
 
-        if (useMetalRT)
+        if (settings.useMetalRT)
             traceMetal(scene, origin, ray, false, tNearest, nearest);
         else
             intersectsAny(triangles, vertices, pointlights, bvhNodes, triangleIndices, settings, origin, ray, tNearest, nearest);
